@@ -24,7 +24,17 @@ minimumReleaseAgeExclude:
 
 overrides:
   cross-spawn@<6.0.6: ^6.0.6
+  cross-spawn@<6.0.7: ^6.0.7
+  cross-spawn@<6.0.8: ^6.0.8
+  cross-spawn@>=7.0.0 <7.1.0: ^7.1.0
+  cross-spawn@>=7.0.0 <7.1.1: ^7.1.1
+  cross-spawn@>=7.0.4 <7.1.0: ^7.1.0
+  css-what@>=2.0.0 <8.1.0: ^8.1.0
+  css-what@>=3.0.0 <8.1.0: ^8.1.0
+  glob@<=14.0.5: ^14.0.6
+  http-proxy-middleware@>=0.8.0 <2.0.12: ^2.0.12
   joi@>=17.1.1 <17.13.9: ^17.13.9
+  minimatch@>=11.0.6 <=11.0.9: ^11.0.10
   minimatch@>=7.0.0 <11.0.1: ^11.0.1
   msgpack5@<6.1.0: ^6.1.0
   msgpack5@>=4.1.0 <6.1.0: ^6.1.0
@@ -39,6 +49,7 @@ overrides:
   serialize-javascript@<=7.0.2: ^7.0.3
   serialize-javascript@>=5.0.0 <7.0.5: ^7.0.5
   shell-quote@>=1.8.4 <1.11.0: ^1.11.0
+  terser@>=5.0.0 <5.51.3: ^5.51.3
   three@<0.125.0: ^0.125.0
   uuid@<11.1.1: ^11.1.1
   webpack-dev-middleware@<7.4.5: ^7.4.5
@@ -46,3 +57,9 @@ overrides:
   webpack-dev-server@<=5.2.0: ^5.2.1
   webpack-dev-server@<=5.2.3: ^5.2.4
   webpack-dev-server@<=5.2.5: ^5.2.6
+  websocket-driver@<0.8.0: ^0.8.0
+  websocket-driver@<0.8.1: ^0.8.1
+  websocket-driver@<0.8.2: ^0.8.2
+  websocket-driver@<0.8.3: ^0.8.3
+  ws@>=7.0.0 <7.5.14: ^7.5.14
+  ws@>=8.0.0 <8.23.0: ^8.23.0
