@@ -71,11 +71,16 @@ func TwoWebMediaSite(wg *models.ScrapeWG, updateSite bool, knownScenes []string,
 		//Note: Date/Duration info is currently all inside the same div element...
 		e.ForEach(`div.container.pt-5 p.text-muted`, func(id int, e *colly.HTMLElement) {
 			tmpDateDurationParts := reDateDuration.FindStringSubmatch(e.Text)
+			if len(tmpDateDurationParts) <= 2 {
+				return
+			}
 
 			// Date
 			if len(tmpDateDurationParts[1]) > 0 {
-				tmpDate, _ := goment.New(tmpDateDurationParts[1], "MMM DD, YYYY")
-				sc.Released = tmpDate.Format("YYYY-MM-DD")
+				tmpDate, err := goment.New(tmpDateDurationParts[1], "MMM DD, YYYY")
+				if err == nil {
+					sc.Released = tmpDate.Format("YYYY-MM-DD")
+				}
 			}
 
 			// Duration
@@ -98,7 +103,7 @@ func TwoWebMediaSite(wg *models.ScrapeWG, updateSite bool, knownScenes []string,
 		sc.ActorDetails = make(map[string]models.ActorDetails)
 		e.ForEach(`div.container.pt-5 p.text-muted > a`, func(id int, e *colly.HTMLElement) {
 			tmpURLParts := reCastTags.FindStringSubmatch(e.Attr("href"))
-			if len(tmpURLParts[1]) > 0 {
+			if len(tmpURLParts) > 1 && len(tmpURLParts[1]) > 0 {
 				if tmpURLParts[1] == "models" {
 					// Cast
 					sc.Cast = append(sc.Cast, strings.TrimSpace(e.Text))
@@ -106,6 +111,9 @@ func TwoWebMediaSite(wg *models.ScrapeWG, updateSite bool, knownScenes []string,
 				} else if tmpURLParts[1] == "videos" {
 					// Tags
 					tmpTagParts := reTagCat.FindStringSubmatch(e.Text)
+					if len(tmpTagParts) <= 2 {
+						return
+					}
 					// Format is "tag (tag-category)" and we're removing the category part but some tags need fixing
 					switch strings.ToLower(tmpTagParts[2]) {
 					case "breasts":
@@ -149,7 +157,7 @@ func TwoWebMediaSite(wg *models.ScrapeWG, updateSite bool, knownScenes []string,
 		// Note: not all scenes have a deo-video element, in which case do a best guess from URL instead:
 		if len(sc.Filenames) == 0 {
 			tmpURLParts := strings.Split(e.Request.URL.Path, "/")
-			if len(tmpURLParts) > 1 {
+			if len(tmpURLParts) > 2 {
 				baseStart := strings.Replace(tmpURLParts[2], "+", "_", -1)
 				filenames := []string{"_1920", "_2160", "_2880", "_3840", "_5760"}
 				baseEnd := "_180x180_3dh_180_sbs.mp4"
@@ -163,10 +171,20 @@ func TwoWebMediaSite(wg *models.ScrapeWG, updateSite bool, knownScenes []string,
 		out <- sc
 	})
 
+	var pendingPages []string
+	queuedPages := make(map[string]bool)
+
 	siteCollector.OnHTML(`ul.pagination a.page-link`, func(e *colly.HTMLElement) {
 		if !limitScraping {
-			pageURL := e.Request.AbsoluteURL(e.Attr("href"))
-			siteCollector.Visit(pageURL)
+			href := strings.TrimSpace(e.Attr("href"))
+			if href == "" || href == "#" {
+				return
+			}
+			pageURL := e.Request.AbsoluteURL(href)
+			if pageURL != "" && !queuedPages[pageURL] {
+				queuedPages[pageURL] = true
+				pendingPages = append(pendingPages, pageURL)
+			}
 		}
 	})
 
@@ -182,7 +200,14 @@ func TwoWebMediaSite(wg *models.ScrapeWG, updateSite bool, knownScenes []string,
 	if singleSceneURL != "" {
 		sceneCollector.Visit(singleSceneURL)
 	} else {
-		siteCollector.Visit(URL + "?order=newest")
+		startURL := URL + "?order=newest"
+		queuedPages[startURL] = true
+		pendingPages = append(pendingPages, startURL)
+		for len(pendingPages) > 0 {
+			nextURL := pendingPages[0]
+			pendingPages = pendingPages[1:]
+			siteCollector.Visit(nextURL)
+		}
 	}
 
 	if updateSite {
